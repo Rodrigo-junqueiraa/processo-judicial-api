@@ -24,3 +24,10 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Pastas de cache e storage
+storage/app/
+storage/framework/
+storage/logs/
+bootstrap/cache/
+database/.gitignore
