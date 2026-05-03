@@ -1,0 +1,78 @@
+services:
+  # ─── Banco de dados MySQL ──────────────────────────────────────────────
+  db:
+    image: mysql:8.0
+    container_name: processos_db
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: processos_judiciais
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_USER: laravel
+      MYSQL_PASSWORD: laravel
+    ports:
+      - "3307:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+    networks:
+      - processos_network
+    healthcheck:
+      test:
+        ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-proot"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ─── Backend Laravel ──────────────────────────────────────────────────
+  api:
+    build:
+      context: ./processo-judicial-api
+      dockerfile: Dockerfile
+    container_name: processos_api
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      APP_ENV: local
+      APP_DEBUG: "true"
+      APP_KEY: "base64:JXhFc4Qw2HWXTqymU9L+X7nIE3pivgHpmceluz7c3dQ="
+      DB_CONNECTION: mysql
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_DATABASE: processos_judiciais
+      DB_USERNAME: root
+      DB_PASSWORD: root
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - processos_network
+    volumes:
+      - ./processo-judicial-api:/var/www
+      - /var/www/vendor
+
+  # ─── Frontend React ───────────────────────────────────────────────────
+  front:
+    build:
+      context: ./processo-judicial-front
+      dockerfile: Dockerfile
+    container_name: processos_front
+    restart: unless-stopped
+    ports:
+      - "5173:5173"
+    environment:
+      - VITE_API_URL=http://localhost:8000/api
+    depends_on:
+      - api
+    networks:
+      - processos_network
+    volumes:
+      - ./processo-judicial-front:/app
+      - /app/node_modules
+
+networks:
+  processos_network:
+    driver: bridge
+
+volumes:
+  db_data:
+    driver: local
